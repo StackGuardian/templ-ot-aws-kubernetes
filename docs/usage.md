@@ -17,9 +17,9 @@ Use it to show a hardened Kubernetes setup on AWS or to get a cluster for tests.
 ## Before you start
 
 - A workflow with an AWS cloud connector for the target account
-- Permissions to create VPC, EKS, EC2, IAM, KMS and CloudWatch Logs resources
+- Permissions to create VPC, EKS, EC2, IAM, KMS and CloudWatch Logs resources. This includes `iam:PassRole` for the cluster, node and flow log roles
 - The public IP range you work from, for **Allowed API CIDRs**
-- To use the cluster: the AWS CLI and `kubectl`
+- To use the cluster from your own machine: the AWS CLI, `kubectl` and an EKS access entry for your IAM role (see "After the run")
 
 ## Form fields
 
@@ -45,16 +45,16 @@ These appear after you tick "Show advanced settings". Most deployments keep the 
 | Log retention days | How long control plane logs and flow logs are kept | `90` |
 | Tags | Extra tags added to all resources | none |
 
-The version list contains the EKS versions in standard support. A new version may not be available in every region yet. If the run fails for that reason, pick the next lower version.
+The version list contains the EKS versions in standard support. A new version may not be available in every region yet. If the run fails for that reason on a new cluster, pick the next lower version. On an existing cluster, EKS upgrades one minor version at a time (for example 1.35, then 1.36) and cannot go back to an older version, so change the version in single steps and never to a lower one. The nodes follow the cluster version.
 
 ## After the run
 
 The workflow outputs show:
 
 - `cluster_name`, `cluster_endpoint` and `cluster_version`
-- `kubeconfig_command`: run it, then `kubectl get nodes`
+- `kubeconfig_command`: adds the cluster to your kubeconfig. It works only for an IAM identity that has an EKS access entry
 
-The identity that ran the deployment is cluster admin. To give other people access, add EKS access entries for their IAM roles. Creating the cluster takes about 15 minutes.
+The only cluster admin at the start is the identity that ran the deployment, which is the role of the StackGuardian cloud connector. Workflows that use the same connector can manage the cluster. To use `kubectl` yourself, add an EKS access entry for your IAM role first. Creating the cluster takes about 15 minutes.
 
 ## Security defaults
 
@@ -66,7 +66,7 @@ The identity that ran the deployment is cluster admin. To give other people acce
 
 ## Cost and cleanup
 
-The EKS control plane, the NAT gateway and the nodes are billed per hour, also when idle. Destroy the resources from the workflow when the demo is over.
+The EKS control plane, the NAT gateway and the nodes are billed per hour, also when idle. Destroy the resources from the workflow when the demo is over. Before you destroy, delete every Kubernetes `Service` of type `LoadBalancer` and every Ingress you created. Kubernetes, not OpenTofu, creates their load balancers and security groups in the subnets, and they block the deletion of the network. The destroy then fails and the remaining resources keep running and costing money.
 
 ## Limits
 

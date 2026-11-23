@@ -19,7 +19,7 @@ output "node_group_name" {
 }
 
 output "kubeconfig_command" {
-  description = "Command to add the cluster to your kubeconfig"
+  description = "Command to add the cluster to your kubeconfig. Needs an EKS access entry for your identity"
   value       = "aws eks update-kubeconfig --name ${aws_eks_cluster.this.name} --region ${var.region}"
 }
 
