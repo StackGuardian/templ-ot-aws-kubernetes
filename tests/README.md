@@ -35,6 +35,9 @@ tofu test -test-directory=tests/integration   # needs cloud credentials
 | U-12 | Unit | `allowed_api_cidrs` broader than `/8` (for example `128.0.0.0/1`) is rejected | done |
 | U-13 | Unit | Node sizes with `advanced_settings.node_min_size` above `node_desired_size` are rejected | done |
 | U-14 | Unit | `advanced_settings.node_max_size` above 20 is rejected | done |
+| U-15 | Unit | The zones that EKS does not allow for cluster subnets (`use1-az3`, `usw1-az2`, `cac1-az3`) are excluded | done |
+| U-16 | Unit | The node group follows the cluster version | done |
+| U-17 | Unit | The flow log role can only be assumed for flow logs of this account | done |
 | I-01 | Integration | Cluster status is `ACTIVE` | done |
 | I-02 | Integration | Node group status is `ACTIVE` with the desired size | done |
 | I-03 | Integration | Cluster endpoint and version outputs are set | done |

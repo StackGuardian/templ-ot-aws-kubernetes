@@ -260,3 +260,42 @@ run "node_sizes_above_20_are_rejected" {
 
   expect_failures = [var.advanced_settings]
 }
+
+# U-15
+run "zones_without_eks_support_are_excluded" {
+  command = plan
+
+  assert {
+    condition     = toset(data.aws_availability_zones.available.exclude_zone_ids) == toset(["use1-az3", "usw1-az2", "cac1-az3"])
+    error_message = "The zones that EKS does not allow for cluster subnets must be excluded."
+  }
+}
+
+# U-16
+run "nodes_follow_the_cluster_version" {
+  command = plan
+
+  variables {
+    advanced_settings = {
+      kubernetes_version = "1.36"
+    }
+  }
+
+  assert {
+    condition     = aws_eks_node_group.this.version == "1.36" && aws_eks_cluster.this.version == "1.36"
+    error_message = "The node group must follow the cluster version, otherwise an upgrade changes only the control plane."
+  }
+}
+
+# U-17
+run "flow_log_role_is_scoped_to_this_account" {
+  command = plan
+
+  assert {
+    condition = (
+      jsondecode(aws_iam_role.flow_logs.assume_role_policy).Statement[0].Condition.StringEquals["aws:SourceAccount"] == "123456789012" &&
+      can(regex("^arn:aws:ec2:eu-central-1:123456789012:vpc-flow-log/\\*$", jsondecode(aws_iam_role.flow_logs.assume_role_policy).Statement[0].Condition.ArnLike["aws:SourceArn"]))
+    )
+    error_message = "The flow log role may only be assumed for flow logs of this account (confused deputy protection)."
+  }
+}

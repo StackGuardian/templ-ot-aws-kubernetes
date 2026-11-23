@@ -56,6 +56,10 @@ resource "aws_eks_node_group" "this" {
   subnet_ids      = aws_subnet.private[*].id
   instance_types  = var.advanced_settings.node_instance_types
 
+  # Follow the cluster version. Without it, a version change upgrades only the control
+  # plane and the nodes stay behind (drift is only detected when a version is set).
+  version = aws_eks_cluster.this.version
+
   scaling_config {
     desired_size = var.advanced_settings.node_desired_size
     min_size     = var.advanced_settings.node_min_size

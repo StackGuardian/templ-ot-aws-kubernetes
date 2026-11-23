@@ -1,6 +1,10 @@
 data "aws_availability_zones" "available" {
   #checkov:skip=CKV_AWS_394:Only the first two zones are used
   state = "available"
+
+  # EKS does not allow cluster subnets in these zones. Zone names map to zone IDs per
+  # account, so the first two names could otherwise be one of them and CreateCluster fails.
+  exclude_zone_ids = ["use1-az3", "usw1-az2", "cac1-az3"]
 }
 
 locals {
@@ -125,6 +129,11 @@ resource "aws_iam_role" "flow_logs" {
       Effect    = "Allow"
       Principal = { Service = "vpc-flow-logs.amazonaws.com" }
       Action    = "sts:AssumeRole"
+      # Confused deputy protection: only flow logs of this account may use the role.
+      Condition = {
+        StringEquals = { "aws:SourceAccount" = data.aws_caller_identity.current.account_id }
+        ArnLike      = { "aws:SourceArn" = "arn:aws:ec2:${var.region}:${data.aws_caller_identity.current.account_id}:vpc-flow-log/*" }
+      }
     }]
   })
 }
